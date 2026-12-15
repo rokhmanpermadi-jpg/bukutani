@@ -15,6 +15,7 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import android.webkit.ValueCallback;
@@ -30,12 +31,17 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER = 101;
     private static final int REQ_LOC = 202;
+    private static final int REQ_MEDIA = 303;
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private PermissionRequest pendingMedia;
     private String geoOrigin; private GeolocationPermissions.Callback geoCb;
     private WebView printView;
 
@@ -53,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
         s.setGeolocationEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // pratinjau kamera saat pindai QR
         web.addJavascriptInterface(new Bridge(), "Android");
 
         // Serve assets at https://appassets.androidplatform.net/assets/ so that localStorage works on a secure origin.
@@ -81,6 +88,29 @@ public class MainActivity extends AppCompatActivity {
                     geoOrigin = origin; geoCb = callback;
                     ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
                 }
+            }
+            // Kamera (pindai QR) dan mikrofon (catat suara): hanya untuk halaman aplikasi sendiri.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                Uri origin = request.getOrigin();
+                if (origin == null || !APP_HOST.equals(origin.getHost())) { request.deny(); return; }
+                List<String> ask = new ArrayList<>();
+                boolean known = false;
+                for (String res : request.getResources()) {
+                    String perm = mediaPermission(res);
+                    if (perm == null) continue;
+                    known = true;
+                    if (!has(perm) && !ask.contains(perm)) ask.add(perm);
+                }
+                if (!known) { request.deny(); return; }
+                if (ask.isEmpty()) { grantMedia(request); return; }
+                if (pendingMedia != null) pendingMedia.deny();
+                pendingMedia = request;
+                ActivityCompat.requestPermissions(MainActivity.this, ask.toArray(new String[0]), REQ_MEDIA);
+            }
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMedia == request) pendingMedia = null;
             }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -117,6 +147,31 @@ public class MainActivity extends AppCompatActivity {
             boolean ok = false; for (int r : res) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
             geoCb.invoke(geoOrigin, ok, false); geoCb = null;
         }
+        if (req == REQ_MEDIA && pendingMedia != null) {
+            PermissionRequest r = pendingMedia; pendingMedia = null;
+            grantMedia(r);
+        }
+    }
+
+    private boolean has(String perm) {
+        return ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED;
+    }
+    private static String mediaPermission(String resource) {
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) return Manifest.permission.CAMERA;
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
+        return null;
+    }
+    // Izinkan hanya sumber daya yang izin Android-nya sudah diberikan pengguna.
+    private void grantMedia(PermissionRequest request) {
+        List<String> ok = new ArrayList<>();
+        for (String res : request.getResources()) {
+            String perm = mediaPermission(res);
+            if (perm != null && has(perm)) ok.add(res);
+        }
+        if (ok.isEmpty()) {
+            request.deny();
+            Toast.makeText(this, "Izin kamera/mikrofon belum diberikan. Kode rekan tetap bisa ditempel dari WA.", Toast.LENGTH_LONG).show();
+        } else request.grant(ok.toArray(new String[0]));
     }
 
     @Override
