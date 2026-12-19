@@ -627,7 +627,7 @@ table.tb tr.tot td{font-weight:700;border-top:2px solid var(--line)}
   <div class="hero" id="heroLahan">
     <svg class="deco" viewBox="0 0 64 64"><circle cx="18" cy="46" r="8"/><circle cx="48" cy="48" r="6"/><path d="M26 46h14M14 38l4-14h18l6 14M22 24V14h10"/></svg>
     <div class="hrow"><span class="pill glass dot" id="lhMusimPill">Musim tanam aktif</span><button class="iconbtn" type="button" id="btnLahanKelola" aria-label="Kelola lahan" style="background:rgba(255,255,255,.18);color:#fff;box-shadow:none"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
-    <div><div class="lbl">Ringkasan operasional lapangan</div><div class="big" id="lhNama">Hamparan</div><div class="lbl" id="lhDesa">—</div></div>
+    <div><div class="lbl">Ringkasan operasional lapangan</div><div class="big" id="lhJudul">Hamparan</div><div class="lbl" id="lhDesa">—</div></div>
   </div>
   <div class="stat3" id="lhStats"></div>
   <button class="btn primary block" type="button" id="btnMusimBaru"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Buka buku catatan &amp; musim baru</button>
@@ -745,7 +745,7 @@ table.tb tr.tot td{font-weight:700;border-top:2px solid var(--line)}
     </div>
     <button class="btn soft-danger block" type="button" id="btnHapusSemua" style="margin-top:6px">🗑 Hapus semua data</button>
   </div>
-  <div class="hint" style="text-align:center"><span class="pill gray">✓ Data di HP · cuaca daring</span><br><br>Buku Tani · Versi 3.0 · <span id="aboutN">0</span> catatan · <span id="aboutInstall">—</span></div>
+  <div class="hint" style="text-align:center"><span class="pill gray">✓ Data di HP · cuaca daring</span><br><br>Buku Tani · Versi 3.0.1 · <span id="aboutN">0</span> catatan · <span id="aboutInstall">—</span></div>
 </section>
 
 <!-- ===== JADWAL BURUH TANI ===== -->
@@ -13608,7 +13608,7 @@ function renderBeranda(){const h=new Date().getHours();const sapa=h<11?'Selamat 
 
 // ===== Lahan =====
 let musimF='berjalan',grupF='';
-function renderLahan(){$('lhNama').textContent=S.atur.poktan||'Lahan '+(S.atur.nama||'saya');$('lhDesa').textContent='📍 '+(S.atur.desa||'Lokasi belum diisi');const berj=S.musim.filter(m=>m.status!=='selesai');$('lhMusimPill').textContent=berj.length?'Musim tanam aktif ('+berj.length+')':'Belum ada musim aktif';
+function renderLahan(){$('lhJudul').textContent=S.atur.poktan||'Lahan '+(S.atur.nama||'saya');$('lhDesa').textContent='📍 '+(S.atur.desa||'Lokasi belum diisi');const berj=S.musim.filter(m=>m.status!=='selesai');$('lhMusimPill').textContent=berj.length?'Musim tanam aktif ('+berj.length+')':'Belum ada musim aktif';
   const ha=S.lahan.reduce((a,l)=>a+(l.luas||0),0)/10000;const kom=new Set(berj.map(m=>m.komoditas)).size;const yr=new Date().getFullYear();
   $('lhStats').innerHTML='<div class="s"><span class="ic">'+svgI('land')+'</span><label>Luas lahan</label><b>'+fq(ha)+' <small>Ha</small></b></div><div class="s"><span class="ic">'+svgI('leaf')+'</span><label>Komoditas</label><b>'+kom+' <small>jenis</small></b></div><div class="s"><span class="ic">'+svgI('cal')+'</span><label>Periode</label><b>'+yr+' <small>MT '+(S.musim.filter(m=>m.mulai.startsWith(String(yr))).length||'—')+'</small></b></div>';
   document.querySelectorAll('#musimFilter .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===musimF));

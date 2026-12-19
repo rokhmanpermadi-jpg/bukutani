@@ -6,8 +6,8 @@ android {
         applicationId "id.umkm.bukutani"
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName "3.0"
+        versionCode 6
+        versionName "3.0.1"
     }
     signingConfigs {
         release {
